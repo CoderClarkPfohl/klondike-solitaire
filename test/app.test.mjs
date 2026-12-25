@@ -43,6 +43,7 @@ test('it opens and plays without a connection, and keeps the game', async () => 
   await page.context().setOffline(true); await page.reload(); await wait(1500);
   await page.locator('#p0').focus(); await page.keyboard.press('Enter'); await wait(1200); const before = await saved(page); assert.ok(before.log, 'no move was made');
   await page.goto(address + '?from=home'); await wait(900); assert.equal(await page.locator('#moves').innerText(), '1 move'); assert.equal((await saved(page)).deal, before.deal);
+  await page.context().setOffline(false); assert.equal((await page.goto(address + 'thumb.png')).headers()['content-type'], 'image/png', 'other files should open as themselves');
   assert.deepEqual(page.errors, []);
 });
 

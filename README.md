@@ -70,7 +70,7 @@ npm test
 
 The tests play a whole game by touch, play at random while comparing the screen with the game, and check the calendar, saving, offline play, installing and accessibility (axe-core).
 
-`npm run grade` works out the grades again. It needs a C compiler and takes a few minutes.
+`npm run icons` draws the icons and the link preview again. `npm run grade` works out the grades again. That needs a C compiler and takes a few minutes.
 
 ## Font
 

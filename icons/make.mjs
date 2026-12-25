@@ -1,6 +1,7 @@
-// Draws the app icons from the game's own cards and valley colors: node icons/make.mjs
+// Draws the app icons, and the picture shown when the link is shared, from the game's own cards and scenery: node icons/make.mjs
 import { chromium } from 'playwright';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
 const art = read('../src/art.js').replace('/*GLYPHS*/{}', () => read('../src/glyphs.json').trim());
@@ -27,4 +28,24 @@ function icon(size, inset) {                                     // inset: room 
 }
 await page.addScriptTag({ content: `${art}\nwindow.drawIcon = ${icon}` });
 for (const [name, size, inset] of [['icon-180', 180, 0], ['icon-192', 192, 0], ['icon-512', 512, 0], ['maskable-512', 512, .11]]) writeFileSync(new URL(`${name}.png`, import.meta.url), Buffer.from(await page.evaluate(([size, inset]) => drawIcon(size, inset), [size, inset]), 'base64'));
+
+function preview() {                                             // the valley at night with a fan of cards: the first deck's back, then a jack, a queen and a king
+  $('scene').innerHTML = valley(); tint(0); $('scene').firstChild.setAttribute('viewBox', '276 330 924 485.1'); for (const e of document.querySelectorAll('[fill="url(#au)"]')) e.remove();
+  let r = 11; const random = () => (r = r * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 62; i++) { const near = random() ** 1.7, s = 6 + near * 12, f = document.createElement('i'); f.style.cssText = `left:${(i + random()) / 62 * 1200}px;top:${random() * 600}px;width:${s}px;height:${s}px;opacity:${.45 + near * .35}`; document.body.append(f); }
+  const w = 242, h = Math.round(w * 1.42), m = 4;
+  [-1, 49, 37, 25].forEach((id, i) => {
+    const d = document.createElement('div'), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w + 2 * m; c.height = h + 2 * m; c.style.cssText = `left:-${m}px;top:-${m}px`;
+    d.style.cssText = `width:${w}px;height:${h}px;transform:rotate(${(i - 1.5) * 9.6}deg)`; if (id < 0) drawDeck(x, 0, 1.62, w, h, m, 1); else drawFace(x, id, w, h, m, 1, 0); d.append(c); document.body.append(d);
+  });
+}
+const card = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+card.on('pageerror', e => { throw e; });
+await card.setContent(`<meta name="theme-color"><style>
+  body{margin:0;width:1200px;height:630px;overflow:hidden;position:relative;background:#0c3040} #scene,#scene svg{position:absolute;inset:0;width:100%;height:100%} canvas{position:absolute}
+  i{position:absolute;border-radius:50%;background:radial-gradient(closest-side,#fff 40%,rgba(255,255,255,0))}
+  body>div:not([id]){position:absolute;left:672px;top:118px;transform-origin:50% 330%} body>div:not([id])::before{content:"";position:absolute;inset:4px;border-radius:21px;box-shadow:0 14px 34px 2px rgba(3,20,30,.5)}
+</style><div id="scene"></div><div id="hud"></div><div id="tools"></div>`);
+await card.addScriptTag({ content: `const $ = id => document.getElementById(id);\n${art}\n${read('../src/scene.js')}\n${read('../src/decks.js')}\n(${preview})()` });
+await card.screenshot({ path: fileURLToPath(new URL('../thumb.png', import.meta.url)) });
 await browser.close();

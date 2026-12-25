@@ -1,6 +1,7 @@
 // Keeps a copy of the game on the phone, so it opens at once and plays without a connection.
 // Each visit also fetches the latest version in the background, for the next time it's opened.
 const STORE = 'klondike', FILES = ['./', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const KEPT = FILES.map(file => new URL(file, location).href);
 
 self.addEventListener('install', e => {
   self.skipWaiting();
@@ -8,14 +9,14 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
-  const { request } = e, url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== location.origin) return;
-  const wanted = request.mode === 'navigate' ? new URL('./', location).href : url.origin + url.pathname;
+  const { request } = e, { origin, pathname } = new URL(request.url);
+  const address = (origin + pathname).replace(/\/index\.html$/, '/');           // whatever follows a ? or a # opens the same page
+  if (request.method !== 'GET' || !KEPT.includes(address)) return;
   const latest = caches.open(STORE).then(async store => {
-    const answer = await fetch(wanted, { cache: 'no-cache' });
-    if (answer.ok) await store.put(wanted, answer.clone());
+    const answer = await fetch(address, { cache: 'no-cache' });
+    if (answer.ok) await store.put(address, answer.clone());
     return answer;
   });
   e.waitUntil(latest.catch(() => {}));
-  e.respondWith(caches.match(wanted).then(kept => kept || latest));
+  e.respondWith(caches.match(address).then(kept => kept || latest));
 });
