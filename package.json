@@ -1,0 +1,19 @@
+{
+  "name": "klondike-solitaire",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Klondike solitaire for phones in one self-contained page, with a new animated deck every day",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs --test && node --test \"test/*.test.mjs\"",
+    "grade": "node solver/grade.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1",
+    "playwright": "^1.63.0"
+  }
+}
