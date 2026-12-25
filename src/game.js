@@ -6,7 +6,7 @@ const GRADES = /*GRADES*/{};
 const LEVELS = ['any', 'easy', 'medium', 'hard'];
 let mem = {}; try { mem = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { }
 const prefs = Object.assign({ draw: 1, level: 1, snd: true, hap: true, auto: true, clock: true, snow: true, lively: true, four: false, left: false, low: false }, mem.prefs);
-let prefsAt = mem.prefsAt || 0, save = mem.save || null, queue = mem.queue || [], seen = mem.seen || 0;       // seen: the last day whose deck was announced here
+let prefsAt = mem.prefsAt || 0, save = mem.save || null, queue = mem.queue || [], seen = mem.seen || 0, asked = mem.asked || 0;       // seen: the last day whose deck was announced here. asked: how often the app was offered
 const noStats = () => ({ 1: { p: 0, w: 0, s: 0, b: 0, t: 0, m: 0 }, 3: { p: 0, w: 0, s: 0, b: 0, t: 0, m: 0 }, day: '', run: 0, beat: {}, synced: false });
 
 const dayNo = d => Date.UTC(+d.slice(0, 4), d.slice(5, 7) - 1, +d.slice(8)) / 864e5;
@@ -31,7 +31,7 @@ function joinStats(a, b) {                                       // two historie
   if (b.day > o.day) { o.day = b.day; o.run = b.run; }
   Object.assign(o.beat, b.beat); return o;
 }
-function keep() { try { localStorage.setItem(KEY, JSON.stringify({ prefs, prefsAt, save, base, queue, seen })); } catch { } }
+function keep() { try { localStorage.setItem(KEY, JSON.stringify({ prefs, prefsAt, save, base, queue, seen, asked })); } catch { } }
 function changed() { keep(); cloud.soon(); }
 
 // The same data in the page's own store, private to the person playing, so a game follows them between devices
@@ -692,8 +692,26 @@ $('cMonths').addEventListener('keydown', e => {
 $('bOlder').onclick = () => { cal.lap--; fillCal(FIRST + cal.lap * LAP); }; $('bNewer').onclick = () => { cal.lap++; fillCal(cal.lap === lapOf(dayNow()) ? dayNow() : FIRST + cal.lap * LAP); };
 $('dCal').addEventListener('close', () => { if ($('dCal').open) return; cal = null; for (const c of $('dCal').querySelectorAll('canvas')) c.width = 0; $('cMonths').textContent = ''; });
 for (const id of ['rMenu', 'rNew', 'rWon']) $(id).onclick = openCal;
+/* ---------- As an app: on a web page of its own the game can go on the Home Screen, and then it plays without a connection too ---------- */
+const site = !window.claude && window.top === window && /^https?:$/.test(location.protocol), alone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;      // alone: opened from its own icon
+const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/.test(navigator.userAgent);
+let offer = null;                                                // Android and desktop Chrome can ask "Install?" themselves, once the page asks them to
+const canGet = () => site && !alone && (iphone || android || !!offer);
+function appRow() {
+  $('rApp').hidden = !canGet(); $('bGet').hidden = !offer; $('onIphone').hidden = !iphone || !!offer; $('onAndroid').hidden = !android || !!offer;
+}
+if (site) {
+  for (const i of document.querySelectorAll('#rApp img, #dApp img')) i.src = 'icons/icon-180.png';
+  navigator.serviceWorker?.register('sw.js').catch(() => {});
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; appRow(); });
+  addEventListener('appinstalled', () => { offer = null; appRow(); $('dApp').close(); toast('Solitaire is on your Home Screen. Play it from there.', [], 6000); });
+  if (alone) addEventListener('pointerdown', () => { navigator.storage?.persist?.().catch(() => {}); }, { once: true });       // ask the phone to keep the saved games
+}
+appRow();
+$('rApp').onclick = () => open('dApp'); $('bGet').onclick = () => { offer?.prompt(); };
 function greet() {                                               // a word on the first visit, and once a day the new deck's name
   if (busy) return setTimeout(greet, 600); if (front() || D || G.won) return; const n = dayNow(), name = DECKS[deckNo(n)][0];
+  if (canGet() && asked < 2) { asked++; keep(); return toast('Want this as an app?', [['Show me', () => open('dApp')]], 12000); }
   if (!prefsAt && !touched && !G.log.length && !stats()[1].p && !stats()[3].p) return toast('Tap a card and it goes where it fits. Dragging works too.', [], 6000);
   if (seen === n) return; seen = n; keep(); toast(G.dk === n ? `New deck: ${name}` : `New deck: ${name}. It comes with your next deal.`, [['Calendar', openCal]], 7000);
 }

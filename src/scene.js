@@ -10,6 +10,7 @@ const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 function tint(p) {                                               // p: 0 (no cards up) to 1 (won)
   const x = p * 3, i = Math.min(2, x | 0), f = x - i, st = $('scene').style;
   for (const k in TINTS) { const u = rgb(TINTS[k][i]), v = rgb(TINTS[k][i + 1]); st.setProperty('--' + k, `rgb(${u.map((c, j) => Math.round(c + (v[j] - c) * f))})`); }
+  document.querySelector('meta[name=theme-color]').content = st.getPropertyValue('--a');       // a phone's own bar takes the color of the sky
   for (const id of ['hud', 'tools']) $(id).style.setProperty('--plate', st.getPropertyValue('--plate')); st.setProperty('--n', Math.max(0, 1 - p * 1.9).toFixed(3)); st.setProperty('--g', Math.min(1, Math.max(0, p * 1.6 - .25)).toFixed(3)); st.setProperty('--y', Math.round((1 - p) * 230) + 'px');
 }
 function valley() {

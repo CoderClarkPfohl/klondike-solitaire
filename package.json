@@ -7,7 +7,8 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node build.mjs --test && node --test \"test/*.test.mjs\"",
-    "grade": "node solver/grade.mjs"
+    "grade": "node solver/grade.mjs",
+    "icons": "node icons/make.mjs"
   },
   "engines": {
     "node": ">=22"

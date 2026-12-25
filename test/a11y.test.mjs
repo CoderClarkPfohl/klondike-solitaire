@@ -11,6 +11,7 @@ const steps = {
   'the new game sheet': () => document.getElementById('bNew').click(),
   'the menu': () => document.getElementById('bMenu').click(),
   'the calendar': () => __t.openCal(),
+  'the steps to get the app': () => { document.getElementById('onIphone').hidden = false; document.getElementById('dApp').showModal(); },
   'the calendar over the menu': () => { document.getElementById('bMenu').click(); __t.openCal(); }
 };
 for (const [name, open] of Object.entries(steps)) test(`${name} has no accessibility violations`, async () => {

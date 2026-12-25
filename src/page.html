@@ -6,12 +6,21 @@
 <link rel="artifact-thumbnail" href="thumb.png">
 <meta name="claude:search" content="A full-screen game of Klondike solitaire (patience) made for phones. Tap a card to send it where it fits, or drag and flick it. Draw 1 or draw 3, easy, medium and hard deals that a solver has checked can be won, undo, hints, auto-finish and win statistics. Every day brings a new animated card deck, 50 in all, from a moonlit sleigh to a sunrise, and a calendar marks the ones beaten. Winter cards lie over a mountain valley with light falling snow, where night turns to sunrise as the foundations fill.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a2c43">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Solitaire">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
 <style>
 @font-face{font-family:Besley;font-weight:500 800;font-display:block;src:url(data:font/woff2;base64,/*FONT*/) format("woff2")}
 :root{color-scheme:light;--ink:#13232d;--soft:#4d626e;--paper:#fffefb;--line:#dbe4e6;--red:#b81f38;--gold:#f6bd3b;--night:#0c3040}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--night)}
 body{position:fixed;inset:0;color:#fff;font:500 16px/1.45 Besley,Rockwell,Georgia,serif;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media(display-mode:standalone){html,body{height:100vh}body{bottom:auto}}       /* on the Home Screen: all of the screen, also under the clock */
 button,input{font:inherit;color:inherit;letter-spacing:inherit}
 button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
@@ -100,6 +109,14 @@ legend{padding:0 0 6px;font-size:15px;color:var(--soft)}
 .row small{font-size:15px;color:var(--soft)}
 .row svg{width:12px;fill:none;stroke:var(--soft);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .row:active{background:#eaf1f3}
+.row img,.app img{display:block;width:42px;height:42px;border-radius:10px}
+.app{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:16px}
+.app img{width:76px;height:76px;border-radius:17px;box-shadow:0 2px 8px rgba(3,20,30,.3)}
+.app p{margin:0}
+.steps{margin:0;padding:0;list-style:none;counter-reset:n;display:grid;gap:10px;font-size:18px;line-height:1.4}
+.steps li{counter-increment:n;display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:12px;min-height:44px}
+.steps li::before{content:counter(n);width:34px;height:34px;border-radius:50%;background:#dce8ec;display:grid;place-items:center;font-weight:700}
+.steps svg{display:inline-block;width:25px;height:25px;margin:-4px 2px -6px;fill:none;stroke:#1a66c9;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .num{display:grid;grid-template-columns:minmax(0,1fr) 104px auto;align-items:center;gap:10px;font-size:15px;color:var(--soft)}
 .num input{height:46px;width:100%;padding:0 12px;border:1.5px solid #c8d5d9;border-radius:12px;background:#fff;color:var(--ink);font-size:17px;user-select:text;-webkit-user-select:text}
 .num button{height:46px;padding:0 16px;border-radius:12px;background:#e7eef0;color:var(--ink);font-weight:700}
@@ -202,6 +219,7 @@ td{padding:0}
 <dialog id="dMenu" aria-labelledby="hMenu"><div class="in">
   <div class="head"><h2 id="hMenu">Your games</h2><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg></button></div>
   <button class="row" type="button" id="rMenu"><span><canvas aria-hidden="true"></canvas></span><span><b>Deck calendar</b><small></small></span><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M2.5 3L9.5 10L2.5 17"/></svg></button>
+  <button class="row" type="button" id="rApp" hidden><span><img alt=""></span><span><b>Get the app</b><small>Put it on your Home Screen</small></span><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M2.5 3L9.5 10L2.5 17"/></svg></button>
   <fieldset class="seg"><legend class="sr">Stats for</legend><div>
     <label><input type="radio" name="stat" value="1" id="s1"><span>Draw 1</span></label><label><input type="radio" name="stat" value="3" id="s3"><span>Draw 3</span></label></div></fieldset>
   <div class="won"><b id="rate"></b><p class="note" id="nWins"></p></div>
@@ -237,6 +255,23 @@ td{padding:0}
   </div>
   <div id="cMonths"></div>
   <div class="two" id="cTurn"><button class="alt" type="button" id="bOlder">Earlier 50 days</button><button class="alt" type="button" id="bNewer">Later 50 days</button></div>
+</div></dialog>
+
+<dialog id="dApp" aria-labelledby="hApp"><div class="in">
+  <div class="head"><h2 id="hApp">Get the app</h2><button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg></button></div>
+  <div class="app"><img alt=""><p>Solitaire gets its own icon, fills the screen and works without internet.</p></div>
+  <button class="go" type="button" id="bGet" hidden>Install</button>
+  <ol class="steps" id="onIphone" hidden>
+    <li><span>Tap <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9H6.5A1.5 1.5 0 0 0 5 10.5V19.5A1.5 1.5 0 0 0 6.5 21H17.5A1.5 1.5 0 0 0 19 19.5V10.5A1.5 1.5 0 0 0 17.5 9H16M12 15V3M8.5 6.3L12 2.8L15.5 6.3"/></svg> <b>Share</b>. If you don’t see it, open the menu next to the web address first.</span></li>
+    <li><span>Scroll down and tap <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5H17.5A3 3 0 0 1 20.5 6.5V17.5A3 3 0 0 1 17.5 20.5H6.5A3 3 0 0 1 3.5 17.5V6.5A3 3 0 0 1 6.5 3.5ZM12 8V16M8 12H16"/></svg> <b>Add to Home Screen</b>.</span></li>
+    <li><span>Leave <b>Open as Web App</b> on and tap <b>Add</b>.</span></li>
+  </ol>
+  <ol class="steps" id="onAndroid" hidden>
+    <li><span>Tap the three dots at the top right.</span></li>
+    <li><span>Tap <b>Add to Home screen</b> or <b>Install app</b>.</span></li>
+    <li><span>Tap <b>Install</b>.</span></li>
+  </ol>
+  <p class="note" id="appNote">Then play from the new icon. Games and beaten decks from this page don’t move over.</p>
 </div></dialog>
 
 <script>
